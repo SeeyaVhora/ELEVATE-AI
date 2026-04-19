@@ -1,17 +1,34 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { uploadResume } from "../../services/api";
+import { CheckCircle2, Sparkles } from "lucide-react";
 
 export function ResumeUpload({ email, onSkillsExtracted }) {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+
+  // Load saved resume data for guests
+  useEffect(() => {
+    if (!email || email.includes('@elevateai.guest')) {
+      const savedResumeData = localStorage.getItem('guest_resume_data');
+      if (savedResumeData) {
+        try {
+          const resumeData = JSON.parse(savedResumeData);
+          setResult({
+            message: resumeData.message || 'Previously uploaded resume data restored',
+            category: resumeData.category,
+            field_detected: resumeData.fieldDetected
+          });
+          console.log('📄 Restored resume data for guest user');
+        } catch (error) {
+          console.error('Failed to load guest resume data:', error);
+        }
+      }
+    }
+  }, [email]);
 
   const handleUpload = async () => {
     const trimmedEmail = (email || "").trim();
-
-    if (!trimmedEmail) {
-      alert("Please enter email in the Skill Profile section first.");
-      return;
-    }
 
     if (!file) {
       alert("Please select a PDF resume.");
@@ -27,11 +44,25 @@ export function ResumeUpload({ email, onSkillsExtracted }) {
       const response = await uploadResume(formData);
       const data = response.data || {};
 
-      alert(data.message || "Resume uploaded successfully ✅");
       console.log("Resume extraction result:", data);
+      setResult(data);
 
       const extracted =
         data.skills || data.extracted_skills || data.extractedSkills || [];
+
+      // Save resume data for guest users
+      if (!email || email.includes('@elevateai.guest')) {
+        const resumeData = {
+          fileName: file.name,
+          uploadDate: new Date().toISOString(),
+          extractedSkills: extracted,
+          category: data.category,
+          fieldDetected: data.field_detected,
+          message: data.message
+        };
+        localStorage.setItem('guest_resume_data', JSON.stringify(resumeData));
+        console.log('💾 Saved resume data for guest user');
+      }
 
       if (onSkillsExtracted && Array.isArray(extracted)) {
         onSkillsExtracted(extracted);
@@ -58,6 +89,23 @@ export function ResumeUpload({ email, onSkillsExtracted }) {
             Upload your latest resume in PDF format and our AI will automatically extract your experience and skills.
           </p>
         </header>
+
+        {result && (
+          <div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <div className="flex items-center gap-2 mb-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              <span className="text-emerald-400 font-medium">Resume Processed Successfully!</span>
+            </div>
+            <p className="text-slate-300 text-sm mb-2">{result.message}</p>
+            {result.category && (
+              <div className="flex items-center gap-2 text-sm">
+                <Sparkles className="w-4 h-4 text-yellow-400" />
+                <span className="text-yellow-400 font-medium">Field Detected:</span>
+                <span className="text-white">{result.category}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <label className="flex-1">

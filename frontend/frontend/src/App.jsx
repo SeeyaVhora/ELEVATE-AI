@@ -3,13 +3,32 @@ import { Layout } from './components/layout/Layout';
 import { SkillInput } from './components/features/SkillInput';
 import { ResumeUpload } from './components/features/ResumeUpload';
 import { Recommendations } from './components/features/Recommendations';
+import { CareerPathways } from './components/features/CareerPathways';
 import { Roadmap } from './components/features/Roadmap';
 import { Trends } from './components/features/Trends';
+import { SkillTracker } from './components/features/SkillTracker';
+import { ProfileEditor } from './components/features/ProfileEditor';
+import { CareerBoost, Projects, UserSettings } from './components/features/PlaceholderFeatures';
 import { motion, AnimatePresence } from 'framer-motion';
 import { saveUserSkills, me } from './services/api';
 import { Landing } from './pages/Landing';
 import { useAuth } from './auth/useAuth.jsx';
-import { Loader2, Sparkles, BarChart3, Map, User, CheckCircle2, Circle } from 'lucide-react';
+import { 
+  Loader2, 
+  Sparkles, 
+  BarChart3, 
+  Map, 
+  User, 
+  CheckCircle2, 
+  Circle, 
+  ArrowRight,
+  BrainCircuit,
+  Trophy,
+  Activity,
+  ChevronRight,
+  LayoutDashboard,
+  Briefcase
+} from 'lucide-react';
 
 function App() {
   const auth = useAuth();
@@ -21,20 +40,54 @@ function App() {
   useEffect(() => {
     if (auth.isAuthed && auth.user) {
       setProfile(auth.user);
-      // Fetch skills from backend for this user
       me().then(res => {
         if (res.data?.user?.skills) {
           setSkills(res.data.user.skills);
         }
       }).catch(console.error);
+    } else {
+      // Guest persistence
+      const saved = localStorage.getItem('guest_skills');
+      if (saved) {
+        try {
+          setSkills(JSON.parse(saved));
+        } catch (e) {
+          console.error("Failed to load guest skills", e);
+        }
+      }
     }
+    
+    // Load persisted targetRole
+    const savedRole = localStorage.getItem('active_roadmap_role');
+    if (savedRole) setTargetRole(savedRole);
   }, [auth.isAuthed, auth.user]);
+
+  // Persist targetRole
+  useEffect(() => {
+    if (targetRole) {
+      localStorage.setItem('active_roadmap_role', targetRole);
+    }
+  }, [targetRole]);
+
+  // Auto-save skills
+  useEffect(() => {
+    if (skills.length > 0) {
+      if (auth.user?.email) {
+        saveUserSkills(auth.user.email, skills).catch(console.error);
+      } else {
+        localStorage.setItem('guest_skills', JSON.stringify(skills));
+      }
+    }
+  }, [skills, auth.user?.email]);
 
   if (auth.isLoading) {
     return (
-      <div className="min-h-screen bg-saas-950 flex flex-col items-center justify-center">
-        <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
-        <p className="text-saas-400 font-medium animate-pulse">Initializing Elevate AI...</p>
+      <div className="min-h-screen bg-[#020617] flex flex-col items-center justify-center">
+        <div className="relative">
+          <div className="absolute inset-0 bg-primary/20 blur-[50px] animate-pulse" />
+          <Loader2 className="w-12 h-12 text-primary animate-spin relative z-10" />
+        </div>
+        <p className="mt-8 text-slate-400 font-bold tracking-widest uppercase text-xs animate-pulse">Initializing Intelligence...</p>
       </div>
     );
   }
@@ -49,32 +102,21 @@ function App() {
   };
 
   const handleSkillsExtracted = async (extracted) => {
-    // Hard replace for fresh analysis
     const merged = Array.from(
       new Set((extracted || []).map((s) => (s || '').trim().toLowerCase()).filter(Boolean))
     );
-
     setSkills(merged);
-
-    if (auth.user?.email) {
-      try {
-        await saveUserSkills(auth.user.email, merged);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
     setActiveTab('recommendations');
   };
 
   const tabVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-    exit: { opacity: 0, y: -10, transition: { duration: 0.2 } }
+    hidden: { opacity: 0, y: 15 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
+    exit: { opacity: 0, y: -15, transition: { duration: 0.2 } }
   };
 
   return (
-    <div key={auth.user?.email || 'dashboard'} className="min-h-screen bg-saas-950 text-white selection:bg-primary/30">
+    <div key={auth.user?.email || 'dashboard'} className="min-h-screen bg-[#020617] text-white selection:bg-primary/30">
       <Layout activeTab={activeTab} setActiveTab={setActiveTab} user={auth.user} onLogout={auth.logout}>
         <AnimatePresence mode="wait">
           <motion.div
@@ -83,91 +125,197 @@ function App() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="w-full h-full"
+            className="w-full h-full max-w-7xl mx-auto"
           >
             {activeTab === 'dashboard' && (
-              <div className="space-y-8">
-                <div className="mb-8">
-                  <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-white mb-2 flex items-center gap-3">
-                    Welcome back, {auth.user?.name || 'Explorer'} <Sparkles className="w-8 h-8 text-yellow-400" />
-                  </h1>
-                  <p className="text-saas-400 text-lg max-w-2xl">
-                    Your AI-powered career co-pilot is ready. Your profile is currently synced with {skills.length} skills.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <div className="col-span-1 border border-saas-800 bg-saas-900/50 rounded-2xl p-8 relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="flex items-start justify-between mb-4 relative z-10">
-                      <div className="p-3 bg-primary/20 rounded-xl">
-                        <User className="w-6 h-6 text-primary-light" />
-                      </div>
+              <div className="space-y-12">
+                {/* Dashboard Header */}
+                <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500/80">System Live</span>
                     </div>
-                    <h3 className="text-xl font-bold text-white mb-2 relative z-10">Refresh your profile</h3>
-                    <p className="text-saas-400 mb-6 relative z-10">Upload a new resume to update your skill set and see how it changes your career matches.</p>
-                    <button 
-                      onClick={() => setActiveTab('skills')}
-                      className="relative z-10 text-primary-light font-medium hover:text-white transition-colors flex items-center gap-2"
-                    >
-                      Update Profile <ArrowRight className="w-4 h-4" />
-                    </button>
+                    <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white mb-3">
+                      Precision Dashboard
+                    </h1>
+                    <p className="text-slate-400 text-lg max-w-xl leading-relaxed">
+                      Welcome back, <span className="text-white font-bold">{auth.user?.name || 'Explorer'}</span>. Your profile is synchronized with {skills.length} core competencies.
+                    </p>
                   </div>
                   
-                  <div className="col-span-1 border border-saas-800 bg-saas-900/50 rounded-2xl p-8 relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="flex items-start justify-between mb-4 relative z-10">
-                      <div className="p-3 bg-accent/20 rounded-xl">
-                        <BarChart3 className="w-6 h-6 text-accent-light" />
-                      </div>
-                    </div>
-                    <h3 className="text-xl font-bold text-white mb-2 relative z-10">Market Intelligence</h3>
-                    <p className="text-saas-400 mb-6 relative z-10">Explore high-demand skills and salary trends based on live job market data.</p>
+                  <div className="flex gap-3">
                     <button 
-                      onClick={() => setActiveTab('trends')}
-                      className="relative z-10 text-accent-light font-medium hover:text-white transition-colors flex items-center gap-2"
+                      onClick={() => setActiveTab('resume-analysis')}
+                      className="px-6 py-3 rounded-xl bg-white text-black font-bold text-sm hover:bg-slate-200 transition-all flex items-center gap-2"
                     >
-                      Explore Trends <ArrowRight className="w-4 h-4" />
+                      Update Profile
+                      <ChevronRight className="w-4 h-4" />
                     </button>
+                  </div>
+                </header>
+
+                {/* Professional Profile Section */}
+                {auth.user?.email && (
+                  <div className="w-full">
+                    <ProfileEditor 
+                      email={auth.user.email} 
+                      onProfileUpdate={(updatedProfile) => {
+                        if (updatedProfile) {
+                          setProfile(prev => ({ ...prev, ...updatedProfile }));
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Performance Stats */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    { label: 'Core Skills', val: skills.length, icon: BrainCircuit, color: 'text-primary-light' },
+                    { label: 'Role Matches', val: '12+', icon: Trophy, color: 'text-yellow-400' },
+                    { label: 'Growth Path', val: '85%', icon: Activity, color: 'text-emerald-400' },
+                    { label: 'Market Val', val: 'High', icon: BarChart3, color: 'text-accent-light' }
+                  ].map((s, i) => (
+                    <div key={i} className="p-6 rounded-3xl bg-slate-900/40 border border-white/5 backdrop-blur-sm">
+                      <div className="flex items-center justify-between mb-4">
+                        <s.icon className={`w-5 h-5 ${s.color}`} />
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{s.label}</span>
+                      </div>
+                      <div className="text-3xl font-black text-white">{s.val}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Action Bento */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 group relative p-10 rounded-[2.5rem] bg-gradient-to-br from-slate-900 to-slate-950 border border-white/5 overflow-hidden">
+                    <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="relative z-10">
+                      <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary-light mb-8">
+                        <User className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-2xl font-black text-white mb-3">Professional Synthesis</h3>
+                      <p className="text-slate-400 text-lg mb-8 max-w-md">Refresh your career identity by re-analyzing your resume with our updated v2.0 extraction engine.</p>
+                      <button 
+                        onClick={() => setActiveTab('resume-analysis')}
+                        className="flex items-center gap-2 text-primary-light font-bold hover:text-white transition-colors group/btn"
+                      >
+                        Launch Upload Center
+                        <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="group relative p-10 rounded-[2.5rem] bg-slate-900/40 border border-white/5 overflow-hidden">
+                    <div className="absolute inset-0 bg-accent/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="relative z-10">
+                      <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center text-accent-light mb-8">
+                        <BarChart3 className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-2xl font-black text-white mb-3">Pulse</h3>
+                      <p className="text-slate-400 text-lg mb-8">Track real-time shifting market demands.</p>
+                      <button 
+                        onClick={() => setActiveTab('trends')}
+                        className="flex items-center gap-2 text-accent-light font-bold hover:text-white transition-colors group/btn"
+                      >
+                        Market Intel
+                        <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {activeTab === 'skills' && (
-              <div className="space-y-8 flex flex-col items-center justify-center min-h-[60vh]">
-                <div className="w-full text-center mb-4">
-                  <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Build Your Profile</h1>
-                  <p className="text-saas-400">Our AI will analyze your resume to extract core competencies and hidden skills.</p>
+            {activeTab === 'resume-analysis' && (
+              <div className="space-y-12 flex flex-col items-center justify-center min-h-[70vh]">
+                <div className="w-full text-center max-w-2xl">
+                  <h1 className="text-4xl font-black tracking-tight text-white mb-4">Profile Synthesis</h1>
+                  <p className="text-slate-400 text-lg leading-relaxed">Complete your professional profile and upload your resume to get personalized career recommendations.</p>
                 </div>
-                <ResumeUpload
-                  email={auth.user?.email}
-                  onSkillsExtracted={handleSkillsExtracted}
-                />
-                <div className="w-full max-w-2xl flex items-center gap-4 my-2">
-                  <div className="h-px bg-saas-800 flex-1" />
-                  <span className="text-xs font-medium text-saas-500 uppercase">Or Add Manually</span>
-                  <div className="h-px bg-saas-800 flex-1" />
+                
+                {/* Professional Profile Section */}
+                {auth.user?.email && (
+                  <div className="w-full max-w-4xl mb-8">
+                    <ProfileEditor 
+                      email={auth.user.email} 
+                      onProfileUpdate={(updatedProfile) => {
+                        if (updatedProfile) {
+                          setProfile(prev => ({ ...prev, ...updatedProfile }));
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+                
+                <div className="w-full max-w-4xl bg-slate-900/50 border border-white/5 rounded-[3rem] p-4 backdrop-blur-xl">
+                  <div className="bg-slate-950/50 rounded-[2.5rem] p-12 border border-white/5">
+                    <ResumeUpload
+                      email={auth.user?.email}
+                      onSkillsExtracted={handleSkillsExtracted}
+                    />
+                    <div className="flex items-center gap-6 my-12">
+                      <div className="h-px bg-slate-800 flex-1" />
+                      <span className="text-[10px] font-black text-slate-600 uppercase tracking-[0.3em]">Manual Entry</span>
+                      <div className="h-px bg-slate-800 flex-1" />
+                    </div>
+                    <SkillInput skills={skills} onSkillsChange={setSkills} />
+                  </div>
                 </div>
-                <SkillInput skills={skills} onSkillsChange={setSkills} />
               </div>
             )}
 
             {activeTab === 'recommendations' && (
-              <div className="min-h-[60vh]">
-                <Recommendations skills={skills} onGenerateRoadmap={handleGenerateRoadmap} />
+              <div className="min-h-[70vh] py-8">
+                <Recommendations email={auth.user?.email} skills={skills} onGenerateRoadmap={handleGenerateRoadmap} />
+              </div>
+            )}
+            
+            {activeTab === 'pathways' && (
+              <div className="min-h-[70vh] py-8">
+                <CareerPathways 
+                  email={auth.user?.email} 
+                  userSkills={skills} 
+                  onGenerateRoadmap={handleGenerateRoadmap}
+                  onNavigateRecommendations={() => setActiveTab('recommendations')}
+                />
               </div>
             )}
 
             {activeTab === 'roadmap' && (
-              <div className="min-h-[60vh]">
-                <Roadmap role={targetRole} skills={skills} />
+              <div className="min-h-[70vh] py-8">
+                <Roadmap role={targetRole} email={auth.user?.email} skills={skills} />
               </div>
             )}
 
             {activeTab === 'trends' && (
-              <div className="min-h-[60vh]">
+              <div className="min-h-[70vh] py-8">
                 <Trends />
+              </div>
+            )}
+
+            {activeTab === 'boost' && (
+              <div className="min-h-[70vh] py-8">
+                <CareerBoost />
+              </div>
+            )}
+
+            {activeTab === 'skill-tracker' && (
+              <div className="min-h-[70vh] py-8">
+                <SkillTracker />
+              </div>
+            )}
+
+            {activeTab === 'projects' && (
+              <div className="min-h-[70vh] py-8">
+                <Projects />
+              </div>
+            )}
+
+            {activeTab === 'settings' && (
+              <div className="min-h-[70vh] py-8">
+                <UserSettings />
               </div>
             )}
           </motion.div>
@@ -176,11 +324,5 @@ function App() {
     </div>
   );
 }
-
-const ArrowRight = ({ className }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-  </svg>
-);
 
 export default App;
