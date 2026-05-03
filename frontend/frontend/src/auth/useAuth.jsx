@@ -19,8 +19,8 @@ export function AuthProvider({ children }) {
 
     try {
       const decoded = jwtDecode(token);
-      // Check expiry
-      if (decoded.exp * 1000 < Date.now()) {
+      // Check expiry — if exp is missing, treat token as valid
+      if (decoded.exp && decoded.exp * 1000 < Date.now()) {
         clearAuthToken();
         setUser(null);
         setStatus("anon");
@@ -61,6 +61,21 @@ export function AuthProvider({ children }) {
     }
   }, [refreshMe]);
 
+  const loginWithDemo = useCallback(async () => {
+    try {
+      const res = await authApi.authDemo();
+      if (res.data && res.data.token) {
+        setAuthToken(res.data.token);
+        await refreshMe();
+        return { ok: true };
+      }
+      return { ok: false, error: "No token received" };
+    } catch (e) {
+      console.error(e);
+      return { ok: false, error: e.response?.data?.error || "Demo login failed" };
+    }
+  }, [refreshMe]);
+
   const sendLoginOtp = useCallback(async (email) => {
     try {
       await authApi.sendOtp(email);
@@ -98,6 +113,7 @@ export function AuthProvider({ children }) {
     isAuthed: status === "authed",
     isLoading: status === "loading",
     loginWithGoogleCredential,
+    loginWithDemo,
     sendLoginOtp,
     verifyLoginOtp,
     logout,
