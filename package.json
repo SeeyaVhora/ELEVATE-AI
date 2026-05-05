@@ -1,0 +1,45 @@
+{
+  "name": "elevate-job-market-ai",
+  "version": "1.0.0",
+  "description": "AI-powered job market analysis and career advancement platform",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && python app.py",
+    "dev:frontend": "cd frontend/frontend && npm run dev",
+    "build": "npm run build:frontend",
+    "build:frontend": "cd frontend/frontend && npm install && npm run build",
+    "build:backend": "cd backend && pip install -r requirements.txt && python -m spacy download en_core_web_sm",
+    "start": "npm run start:backend",
+    "start:backend": "cd backend && python app.py",
+    "start:frontend": "cd frontend/frontend && npm run preview",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "install:backend": "cd backend && pip install -r requirements.txt && python -m spacy download en_core_web_sm",
+    "install:frontend": "cd frontend/frontend && npm install",
+    "deploy:vercel": "cd frontend/frontend && vercel --prod",
+    "deploy:railway": "cd backend && railway up",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "test:backend": "cd backend && python -m pytest",
+    "test:frontend": "cd frontend/frontend && npm run test",
+    "lint:frontend": "cd frontend/frontend && npm run lint"
+  },
+  "keywords": [
+    "job-market",
+    "ai",
+    "career-advancement",
+    "resume-analysis",
+    "skill-tracking",
+    "job-recommendations"
+  ],
+  "author": "Elevate AI Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  }
+}
