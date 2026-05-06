@@ -451,6 +451,80 @@ def test_db():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/save-professional-profile", methods=["POST"])
+def save_professional_profile():
+    """Save or update user's professional profile information."""
+    data = request.json
+    email = _current_email() or data.get("email")
+    
+    if not email:
+        return jsonify({"error": "Email is required"}), 400
+
+    # Extract professional profile fields
+    profile_data = {
+        "current_job_role": data.get("current_job_role", "").strip(),
+        "job_domain": data.get("job_domain", "").strip(),
+        "position_level": data.get("position_level", "").strip(),
+        "current_salary": data.get("current_salary", "").strip(),
+        "years_of_experience": data.get("years_of_experience", "").strip(),
+        "company": data.get("company", "").strip(),
+        "location": data.get("location", "").strip(),
+    }
+    
+    # Remove empty fields
+    profile_data = {k: v for k, v in profile_data.items() if v}
+    
+    if not profile_data:
+        return jsonify({"error": "At least one professional profile field is required"}), 400
+
+    # Update user profile
+    update_data = {
+        "professional_profile": profile_data,
+        "updated_at": datetime.utcnow()
+    }
+
+    users_collection.update_one(
+        {"email": email},
+        {"$set": update_data},
+        upsert=True,
+    )
+
+    try:
+        activity_logs.insert_one({
+            "type": "professional_profile_update",
+            "email": email,
+            "profile_data": profile_data,
+            "created_at": datetime.utcnow(),
+        })
+    except Exception:
+        pass
+
+    return jsonify({
+        "message": "Professional profile saved successfully",
+        "profile": profile_data
+    })
+
+
+@app.route("/get-professional-profile", methods=["GET"])
+def get_professional_profile():
+    """Get user's professional profile information."""
+    email = _current_email() or request.args.get("email", "").strip()
+    
+    if not email:
+        return jsonify({"error": "Email is required"}), 400
+
+    user = users_collection.find_one({"email": email}, {"_id": 0})
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    professional_profile = user.get("professional_profile", {})
+    
+    return jsonify({
+        "email": email,
+        "professional_profile": professional_profile
+    })
+
+
 @app.route("/upload-resume", methods=["POST"])
 def upload_resume():
     file = request.files.get("file")
@@ -575,12 +649,7 @@ def get_user():
         "category": user.get("category", "general"),
         "category_display": user.get("category_display", "General"),
         "roadmap": user.get("roadmap"),
-        "profile": {
-            "current_job_role": user.get("current_job_role", ""),
-            "job_domain": user.get("job_domain", ""),
-            "position_level": user.get("position_level", ""),
-            "current_salary": user.get("current_salary", 0)
-        },
+        "professional_profile": user.get("professional_profile", {}),
         "updated_at": str(user.get("updated_at", "")),
     })
 

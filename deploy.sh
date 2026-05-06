@@ -1,33 +1,31 @@
 #!/bin/bash
 
-echo "🚀 Deploying Elevate Job Market AI..."
+echo "🚀 JobMarket AI Deployment Script"
+echo "=================================="
 
-# Frontend Deployment to Vercel
-echo "📦 Deploying Frontend to Vercel..."
+# Build frontend
+echo "📦 Building frontend..."
 cd frontend/frontend
-npm install
 npm run build
-npx vercel --prod
 cd ../..
 
-# Backend Deployment Instructions
-echo "🔧 Backend Deployment Options:"
+# Check if git repo exists
+if [ ! -d ".git" ]; then
+    echo "🔧 Initializing git repository..."
+    git init
+    git add .
+    git commit -m "Initial commit - JobMarket AI with multi-field support"
+fi
+
+echo "✅ Build complete!"
 echo ""
-echo "Option 1 - Railway:"
-echo "1. Install Railway CLI: npm install -g @railway/cli"
-echo "2. Login: railway login"
-echo "3. Deploy: cd backend && railway up"
+echo "🌐 Next Steps:"
+echo "1. Push to GitHub: git push origin main"
+echo "2. Deploy backend to Railway: https://railway.app"
+echo "3. Deploy frontend to Vercel: https://vercel.com"
 echo ""
-echo "Option 2 - Render:"
-echo "1. Connect your GitHub repo to Render"
-echo "2. Create a new Web Service"
-echo "3. Set build command: pip install -r requirements.txt"
-echo "4. Set start command: python app.py"
+echo "📋 Environment Variables Needed:"
+echo "Backend: MONGO_URI, GOOGLE_CLIENT_ID, JWT_SECRET, SMTP_EMAIL, SMTP_PASSWORD"
+echo "Frontend: VITE_GOOGLE_CLIENT_ID, VITE_API_BASE_URL"
 echo ""
-echo "Option 3 - Heroku:"
-echo "1. Install Heroku CLI"
-echo "2. heroku create jobmarket-ai-backend"
-echo "3. cd backend && git subtree push --prefix=backend heroku main"
-echo ""
-echo "✅ Frontend deployed! Backend deployment instructions provided."
-echo "🔗 Don't forget to update environment variables in your deployment platform!"
+echo "📖 See DEPLOYMENT.md for detailed instructions"

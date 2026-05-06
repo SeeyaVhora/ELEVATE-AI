@@ -70,4 +70,11 @@ export const authGoogle = (credential) =>
 export const authDemo = () => 
   api.post('/auth/demo');
 
+// Professional Profile
+export const saveProfessionalProfile = (profileData) => 
+  api.post('/save-professional-profile', profileData);
+
+export const getProfessionalProfile = () => 
+  api.get('/get-professional-profile');
+
 export default api;

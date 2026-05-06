@@ -8,6 +8,7 @@ import { Roadmap } from './components/features/Roadmap';
 import { Trends } from './components/features/Trends';
 import { SkillTracker } from './components/features/SkillTracker';
 import { ProfileEditor } from './components/features/ProfileEditor';
+import { ProfessionalProfile } from './components/features/ProfessionalProfile';
 import { CareerBoost, Projects, UserSettings } from './components/features/PlaceholderFeatures';
 import { motion, AnimatePresence } from 'framer-motion';
 import { saveUserSkills, me } from './services/api';
